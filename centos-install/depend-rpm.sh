@@ -2,20 +2,7 @@
 
 echo "____________________________________"
 echo "____________________________________"
-read -p "Do you want to edit root? (Y/n) " install_root
-echo "____________________________________"
-echo "____________________________________"
-
-if [[ "$install_root" =~ ^[Yy]$|^$ ]]; then
-    sudo passwd root
-    echo "____________________________________"
-    echo "____________________________________"
-    echo "Exit this script and run as root"
-    echo "____________________________________"
-    echo "____________________________________"
-    su
-    read -p "Press any key to continue" anykey
-fi
+# This script no longer sets a root password or switches to root: run it with sudo.
 
 # Dependency Install
 echo "____________________________________"
@@ -40,11 +27,12 @@ fi
 # Anydesk
 echo "____________________________________"
 echo "____________________________________"
-read -p "Do you want to install Anydesk? (Y/n) " install_anydesk
+# Remote-access tools are opt-in: an unattended AnyDesk is a way into this server.
+read -p "Do you want to install Anydesk? (y/N) " install_anydesk
 echo "____________________________________"
 echo "____________________________________"
 
-if [[ "$install_anydesk" =~ ^[Yy]$|^$ ]]; then
+if [[ "$install_anydesk" =~ ^[Yy]$ ]]; then
     sudo rpm --import https://keys.anydesk.com/repos/RPM-GPG-KEY
     sudo sh -c 'echo -e "[AnyDesk]\nname=AnyDesk RPM Repository\nbaseurl=http://rpm.anydesk.com/centos/\$basearch/\nenabled=1\ngpgcheck=1\ngpgkey=https://keys.anydesk.com/repos/RPM-GPG-KEY\ngpgcheck=1" > /etc/yum.repos.d/anydesk.repo'
     sudo yum install -y anydesk
@@ -87,16 +75,26 @@ fi
 # ZeroTier
 echo "____________________________________"
 echo "____________________________________"
-read -p "Do you want to install ZeroTier? (Y/n) " install_zerotier
+read -p "Do you want to install ZeroTier? (y/N) " install_zerotier
 echo "____________________________________"
 echo "____________________________________"
 
-if [[ "$install_zerotier" =~ ^[Yy]$|^$ ]]; then
-    sudo yum install -y curl
-    sudo rpm --import https://raw.githubusercontent.com/zerotier/ZeroTierOne/master/doc/contact%40zerotier.com.gpg
-    curl -s 'https://install.zerotier.com/' | sudo bash
-    sudo zerotier-cli join REDACTED_ZEROTIER_ID
-    echo "ZeroTier installed and joined network REDACTED_ZEROTIER_ID."
+if [[ "$install_zerotier" =~ ^[Yy]$ ]]; then
+    sudo yum install -y curl gnupg2
+    # ZeroTier's documented signed install: run the installer only if its GPG signature verifies.
+    curl -s 'https://raw.githubusercontent.com/zerotier/ZeroTierOne/master/doc/contact%40zerotier.com.gpg' | gpg --import
+    if zt_installer=$(curl -s 'https://install.zerotier.com/' | gpg); then
+        echo "$zt_installer" | sudo bash
+    else
+        echo "ZeroTier installer signature did not verify; not installing."
+        exit 1
+    fi
+    # The network ID is per deployment, so it is asked for, not stored here.
+    read -p "ZeroTier network ID to join (blank to skip): " zt_network
+    if [[ "$zt_network" =~ ^[0-9a-f]{16}$ ]]; then
+        sudo zerotier-cli join "$zt_network"
+        echo "ZeroTier installed and asked to join $zt_network; authorise it in ZeroTier Central."
+    fi
 fi
 
 echo "-------------------------------------"

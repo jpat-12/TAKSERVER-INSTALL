@@ -1,0 +1,8 @@
+*.zip
+*.p12
+*.pfx
+*.jks
+*.pem
+*.key
+*recovery-codes*
+.env
