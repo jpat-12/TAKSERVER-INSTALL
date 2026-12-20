@@ -23,11 +23,9 @@ sudo chmod +x /tmp/TAKSERVER-INSTALL/Package-Creation/variable.sh
 ./variable.sh
 echo "variable script run" 
 
-echo "Copying FBI Connection Package" 
-cp /tmp/TAKSERVER-INSTALL/Package-Creation/Maps-Pref.zip /opt/tak/certs/files/packages/Maps-Pref.zip
-
-echo "Copying Channels Package" 
-cp /tmp/TAKSERVER-INSTALL/Package-Creation/channels.zip /opt/tak/certs/files/packages/channels.zip
+# Maps-Pref.zip and channels.zip are deployment-specific and no longer ship in this repo
+# (they held a partner connection package and account recovery codes). Build your own and
+# place them in /opt/tak/certs/files/packages/ if you want them in member packages.
 
 echo "Setting up finished directory for certs" 
 cd /opt/tak/certs/files/packages 

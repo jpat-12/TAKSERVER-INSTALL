@@ -12,8 +12,16 @@ source /opt/tak/certs/files/packages/var.sh
 
 cd /opt/tak/certs 
 
-echo "What is the CAPID of the User" 
-read capid
+capid="$1"
+if [ -z "$capid" ]; then
+    echo "What is the CAPID of the User" 
+    read capid
+fi
+# The CAPID ends up in file paths and the cert script's arguments, so digits only.
+if ! [[ "$capid" =~ ^[0-9]{5,7}$ ]]; then
+    echo "CAPID must be 5-7 digits."
+    exit 1
+fi
 #echo ""
 #echo ""
 #echo "What is the namme of the user" 
@@ -133,5 +141,6 @@ zip $capid.zip -r $capid
 rm -rf $capid.p12
 rm -rf $capid
 cp $capid.zip finished
-cp $capid.zip $httpd
+# Member packages hold a private key: hand them over directly, never from the public web root.
+echo "Package ready: /opt/tak/certs/files/packages/finished/$capid.zip"
 rm -rf $capid.zip
