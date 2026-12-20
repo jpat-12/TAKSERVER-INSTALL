@@ -3,6 +3,7 @@
 mkdir /opt/tak/certs/files/packages/web
 cat << EOF > "/opt/tak/certs/files/packages/web/app.py"
 from flask import Flask, render_template, request, redirect
+import re
 import subprocess
 
 app = Flask(__name__, template_folder='/var/www/html/')
@@ -13,7 +14,10 @@ def index():
 
 @app.route('/create', methods=['POST'])
 def create_package():
-    capid = request.form['capid']
+    capid = request.form.get('capid', '')
+    # Only a CAPID (digits) may reach the cert script and file paths.
+    if not re.fullmatch(r'[0-9]{5,7}', capid):
+        return 'Invalid CAPID', 400
 
     # Run the shell script with the CAPID as a command-line argument
     subprocess.run(['/opt/tak/certs/files/packages/create.sh', capid], text=True, cwd='/opt/tak/certs/files/packages/')
@@ -21,7 +25,9 @@ def create_package():
     return redirect('/')
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8446, debug=True) 
+    # Loopback only, debugger off: this issues client certificates, so put it behind an
+    # authenticated reverse proxy if other machines need it.
+    app.run(host='127.0.0.1', port=8446, debug=False)
 EOF
 
 
